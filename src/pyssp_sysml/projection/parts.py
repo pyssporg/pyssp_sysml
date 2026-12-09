@@ -40,6 +40,7 @@ from pyssp_sysml.projection.model import (
     PartUsage,
     PortDef,
     PortUsage,
+    is_scalar_port,
 )
 
 
@@ -203,7 +204,7 @@ class Projector:
             is_parameter_interface=is_parameter_interface(
                 self.architecture, definition
             ),
-            scalar=tuple(attributes) == ("value",),
+            scalar=is_scalar_port(attributes),
         )
         self._ports[key] = projected
         return projected

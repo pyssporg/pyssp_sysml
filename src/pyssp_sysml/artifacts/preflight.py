@@ -77,8 +77,10 @@ def check_fmu_interfaces(
     0-based by default, while OMC-built Modelica FMUs declare them 1-based.
     Data ports keep their FMI-style 1-based indices regardless.
 
-    ``flat_connector`` must match the SSD generator's option: ``True`` expects
-    one scalar connector per port member instead of ``port.member`` names.
+    Connector names are shape-derived per port, exactly as the SSD writer
+    names them. ``flat_connector`` must match the generator's override:
+    ``True`` expects every member flattened to the port name instead of
+    ``port.member``.
 
     Raises:
         ValueError: ``composition`` does not exist or is an Analysis.

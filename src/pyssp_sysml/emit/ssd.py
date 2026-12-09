@@ -333,9 +333,11 @@ def build_ssd(
 ) -> None:
     """Write one SSD from a projection model.
 
-    ``flat_connector`` selects the connector naming style: ``False`` (the
-    default) emits ``port.member`` names, ``True`` emits one ``port`` name per
-    member. Flattening is an export option, never model data.
+    Connector names are derived per port by shape: a flat ``value``-only port
+    is named for the port alone, every other port as ``port.member``.
+    ``flat_connector`` is an explicit whole-export override that names each
+    member for the port alone; it is never model data, and it rejects an array
+    member because one bare name cannot carry a per-element index.
     """
     if model.is_analysis:
         raise ValueError(

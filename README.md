@@ -115,9 +115,12 @@ pyssp generate ssd \
   --parameter-set-prefix parameter_sets
 ```
 
-Port connectors are named `port.member` by default. Pass `--flat-connector`
-to emit one scalar connector per port instead (`signal` rather than
-`signal.value`); it is an export option, not model data.
+Connector names are derived per port by shape. A flat port — exactly one
+effective member named `value`, not an array — is named for the port alone
+(`signal`, never `signal.value`); every other port is `port.member`. The rule
+is per port, so one SSD can mix both. Pass `--flat-connector` to override the
+whole export and name every member for the port alone; it is an export option,
+not model data, and it rejects an array member.
 
 ### SSV
 
@@ -496,10 +499,12 @@ equivalent as typed attribute containers. They are preserved by
 | Parameter connectors / bindings | `port def` interfaces, sets, `parameters` ports, and `bind` |
 | `DefaultExperiment` | `attribute defaults : <X>DefaultExperiment` (fields canonical in `pyssp_sysml_definitions/src/pyssp_sysml_definitions/core.sysml`) |
 
-Flattening is an export option, not model data: `pyssp generate ssd
---flat-connector` emits `signal` instead of `signal.value`. The same document
-exports both ways. The old `pyssp_*` attribute vocabulary was removed by
-dialect 0.3.0; a remaining name is a migration error naming its replacement.
+Connector naming is shape-derived per port: a flat `value`-only port is named
+for the port alone, every other port `port.member`, so one model can mix both.
+`pyssp generate ssd --flat-connector` is an explicit whole-export override that
+emits `signal` instead of `signal.x`; the same document exports both ways. The
+old `pyssp_*` attribute vocabulary was removed by dialect 0.3.0; a remaining
+name is a migration error naming its replacement.
 
 `Component/@source` is derived from the part definition name
 (`resources/<PartDef>.fmu`) when the leaf declares `fmu_meta.source`; with no

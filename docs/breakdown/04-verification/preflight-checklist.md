@@ -13,8 +13,8 @@ status: current
 every failure without writing an artifact. The checklist below remains the human
 review; the command is the runnable subset:
 `check_fmu_interfaces` compares the expected SSD connector names with each FMU's
-`variable_names`, using the same `flat_connector` choice and parameter
-`base_index` as the generator.
+`variable_names`, using the same shape-derived per-port rule, explicit
+`flat_connector` override, and parameter `base_index` as the generator.
 
 - Markers exist: `ParameterInterface`, `ParameterSet`, and `FmuMetadata` when
   used.

@@ -29,6 +29,21 @@ class Attribute:
     doc: str | None = None
 
 
+def is_scalar_port(attributes: Mapping[str, Attribute]) -> bool:
+    """True when a port is flat: one ``value`` member that is not an array.
+
+    This is the one shape rule the projection and the emitters share. A port
+    with a single ``value`` member is named for the port alone; a
+    ``value[N]`` member stays grouped so FMI can expand it to
+    ``port.value[i]``. ``value`` with a tuple literal is an array even without
+    a declared multiplicity.
+    """
+    if tuple(attributes) != ("value",):
+        return False
+    value = attributes["value"]
+    return not value.multiplicity and not isinstance(value.value, tuple)
+
+
 @dataclass(frozen=True)
 class AttributeDef:
     """A parameter-set definition: one SSV."""

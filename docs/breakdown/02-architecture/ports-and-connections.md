@@ -27,15 +27,14 @@ part def Source {
 SSD connectors use `port.attribute` names: `Source.outSig.x` and
 `Sink.inSig.y`.
 
-A connector without a dot is a scalar connector. The loader normalizes it to a
-port with one attribute named `value`. A port definition with exactly that one
-member is a scalar port, and the exporter names its connector for the port, so
-`in port Alt : RealSignal` emits `Alt`, never `Alt.value`. This keeps an FMU
-variable name intact without a per-port marker.
+A connector without a dot is a scalar connector. The loader normalizes it to one
+attribute `value`. A port is flat when it has exactly one effective member named
+`value` and no array, so `in port Alt : RealSignal` emits `Alt`, never `Alt.value`.
+A `value[N]` member stays grouped as `Alt.value[i]`. The rule is per port; one SSD can mix both.
 
-Flattening of a grouped port is an export option, not model data: `generate
-ssd --flat-connector` emits the connector name `signal` instead of
-`signal.x`. The same document exports either way (`INFO-004`).
+Names follow that shape by default. `--flat-connector` overrides the whole export:
+`signal` instead of `signal.x` for every port. It is an export option, not model
+data, and rejects an array member. The same document exports either way (`INFO-004`).
 
 A flat port usage name may be quoted, so one FMU variable that is not a SysML
 identifier can be its own port:

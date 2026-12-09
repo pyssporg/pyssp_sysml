@@ -14,10 +14,14 @@ status: current
   model stores the name without its quotes; generators write it verbatim into
   SSD and SSV artifacts, `pyfmi_interfaces` writes it into FMI artifacts, and the
   SysML exporter re-quotes it (`INFO-005`).
-- An SSD connector name is `port.attribute` for a grouped port and the port name
-  alone for a scalar port (one member named `value`) or a flattened export. A flat port named `'consumerFeed.X[1]'` produces the
-  connector `consumerFeed.X[1]`, so an FMU variable that is not a SysML
-  identifier can be one flat port.
+- An SSD connector name is derived per port by shape: `port.attribute` for a
+  grouped port, and the port name alone for a flat port — exactly one effective
+  member named `value` that is not an array. A `value[N]` member is grouped and
+  emits `port.value[i]`, matching the FMI variable name. `--flat-connector` is
+  an explicit whole-export override that names every member for the port alone.
+  A flat port named `'consumerFeed.X[1]'` produces the connector
+  `consumerFeed.X[1]`, so an FMU variable that is not a SysML identifier can be
+  one flat port.
 - A fixed port multiplicity expands to indexed connectors and connections:
   `port 'feed.X' : RealSignal[3]` produces `feed.X[1]`, `feed.X[2]`, and
   `feed.X[3]`. Signal indices are 1-based to match FMI array variable names;

@@ -38,8 +38,10 @@ part def Composition {
 container it keeps the 0 and 3600 defaults. `generate sysml` synthesizes a
 local attribute def of this shape when the SSD carries an experiment.
 
-Flattening is not model data. A port with a single `value` member is scalar by
-shape and always exports the port name; `pyssp generate ssd --flat-connector`
+Flattening is not model data. Connector names are shape-derived per port: a
+port with a single `value` member that is not an array is flat and exports the
+port name; a `value[N]` member and every other port use `port.member`.
+`pyssp generate ssd --flat-connector` is an explicit whole-export override that
 additionally flattens grouped ports, and the same document exports either way
 (`INFO-033`).
 

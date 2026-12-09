@@ -207,8 +207,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         action="store_true",
         default=False,
         help=(
-            "Name each connector for the port alone instead of "
-            "'port.member'. Flattening is an export option, not model data."
+            "Explicit override: name every member for the port alone instead "
+            "of the shape-derived default ('signal' for a flat value-only "
+            "port, 'port.member' otherwise). Flattening is an export option, "
+            "not model data."
         ),
     )
 

@@ -36,11 +36,13 @@ def build_ssd(
     for callers that already hold one. New code projects once and calls the
     two-argument form.
 
-    ``flat_connector`` selects the connector naming style: ``False`` (the
-    default) emits ``port.member`` names, ``True`` emits one ``port`` name per
-    member. Flattening is an export option, never model data, so the same
-    architecture can be exported both ways. Flat naming has no slot for a
-    per-element index, so a fixed-length attribute array is rejected under it.
+    Connector names are derived per port by shape: a flat ``value``-only port
+    is named for the port alone (``signal``), every other port as
+    ``port.member``. ``flat_connector=True`` is an explicit whole-export
+    override that names every member for the port alone. Flattening is an
+    export option, never model data, so the same architecture can be exported
+    both ways. Flat naming has no slot for a per-element index, so a
+    fixed-length attribute array is rejected under it.
     """
     if architecture is None:
         if not isinstance(system, SystemModel):
@@ -84,8 +86,10 @@ def generate_ssd(
     names, e.g. 0 -> ``waypointX_km[0]`` and 1 -> ``waypointX_km[1]``. Data
     ports keep their FMI-style 1-based indices regardless.
 
-    ``flat_connector`` names each connector for the port alone instead of
-    ``port.member``; it is an export option, not model data.
+    Connector names are derived per port by shape by default; a flat
+    ``value``-only port is named for the port alone and every other port uses
+    ``port.member``. ``flat_connector`` is an explicit override that names
+    each member for the port alone; it is an export option, not model data.
 
     ``includes`` names additional definition roots (files or directories)
     merged into the loaded architecture; pass

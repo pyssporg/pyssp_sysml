@@ -1,15 +1,16 @@
-"""Flattening is an SSD export option, not model data.
+"""Connector naming is shape-derived per port; flattening is an override.
 
-The same architecture is exported twice: the default emits one
-``port.member`` connector per port member, and ``flat_connector=True`` emits a
-single connector named for the port. Nothing in the SysML document records the
-choice.
+The default names a flat ``value``-only port for the port alone and every other
+port ``port.member``. ``flat_connector=True`` is an explicit whole-export
+override that names every member for the port. Nothing in the SysML document
+records the choice.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from pyssp_standard import SSD
 
 from pyssp_sysml.artifacts.ssd import generate_ssd
@@ -64,6 +65,22 @@ def _generate(tmp_path: Path, *, flat_connector: bool) -> dict[str, object]:
     return _ssd_summary(ssd_path)
 
 
+def _generate_single(
+    tmp_path: Path, fixture: str, *, flat_connector: bool
+) -> dict[str, object]:
+    architecture_dir = tmp_path / "arch"
+    architecture_dir.mkdir(parents=True)
+    write_model(architecture_dir / "model.sysml", fixture_text(fixture))
+    ssd_path = tmp_path / "SystemStructure.ssd"
+    generate_ssd(
+        architecture_dir,
+        ssd_path,
+        "System",
+        flat_connector=flat_connector,
+    )
+    return _ssd_summary(ssd_path)
+
+
 def _assert_endpoints_are_connectors(summary: dict[str, object]) -> None:
     connectors = summary["connectors"]
     assert isinstance(connectors, dict)
@@ -90,3 +107,50 @@ def test_flat_connector_option_emits_one_connector_per_port(
     assert summary["connectors"] == {"src": ["sig"], "dst": ["sigIn"]}
     assert summary["connections"] == [("src", "sig", "dst", "sigIn")]
     _assert_endpoints_are_connectors(summary)
+
+
+def test_shape_derives_flat_and_grouped_connectors_in_one_part(
+    tmp_path: Path,
+) -> None:
+    """One part can export a flat ``value`` port and a grouped port together."""
+    summary = _generate_single(
+        tmp_path, "flat-connector/mixed.sysml", flat_connector=False
+    )
+
+    assert summary["connectors"] == {
+        "src": ["bus.member", "sig"],
+        "dst": ["busIn.member", "sigIn"],
+    }
+    assert summary["connections"] == [
+        ("src", "bus.member", "dst", "busIn.member"),
+        ("src", "sig", "dst", "sigIn"),
+    ]
+    _assert_endpoints_are_connectors(summary)
+
+
+def test_value_array_stays_nested_by_default(tmp_path: Path) -> None:
+    """A ``value[N]`` member is an array, so it keeps ``port.value[i]`` names."""
+    summary = _generate_single(
+        tmp_path, "flat-connector/value-array.sysml", flat_connector=False
+    )
+
+    assert summary["connectors"] == {
+        "src": ["p.value[1]", "p.value[2]", "p.value[3]"],
+        "dst": ["pIn.value[1]", "pIn.value[2]", "pIn.value[3]"],
+    }
+    assert summary["connections"] == [
+        ("src", "p.value[1]", "dst", "pIn.value[1]"),
+        ("src", "p.value[2]", "dst", "pIn.value[2]"),
+        ("src", "p.value[3]", "dst", "pIn.value[3]"),
+    ]
+    _assert_endpoints_are_connectors(summary)
+
+
+def test_flat_connector_override_still_rejects_a_value_array(
+    tmp_path: Path,
+) -> None:
+    """The override has no slot for a per-element index."""
+    with pytest.raises(ValueError, match="Flat connector naming cannot represent"):
+        _generate_single(
+            tmp_path, "flat-connector/value-array.sysml", flat_connector=True
+        )

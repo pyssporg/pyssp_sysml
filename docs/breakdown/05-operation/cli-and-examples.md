@@ -26,9 +26,12 @@ Subcommands:
 `--select KEY=VARIANT` values; `generate ssp` also accepts `--configuration`
 for the selection provenance.
 
-`generate ssd` accepts `--flat-connector`: it emits one scalar connector per
-port (`signal`) instead of `port.member` names (`signal.value`). Flattening is
-an export option, never model data, so the same architecture exports both ways.
+Connector names are shape-derived per port: a flat port (one `value` member,
+not an array) is named for the port alone (`signal`); every other port uses
+`port.member` (`signal.x`). One SSD can therefore mix both. `generate ssd`
+accepts `--flat-connector` as an explicit whole-export override that names
+every member for the port alone; it rejects an array member. Flattening is an
+export option, never model data, so the same architecture exports both ways.
 
 `ssp`, `ssd`, `ssv`, `ssm`, `analysis`, `sync ssd`, and `validate` accept
 repeatable `--architecture` flags. The first occurrence is the model root;
