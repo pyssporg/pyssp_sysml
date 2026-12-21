@@ -22,7 +22,7 @@ authors = [
 # this package never imports the grammar.
 dependencies = [
     "pycps_sysml @ https://github.com/pyssporg/pycps_sysml/releases/download/v0.4.0/pycps_sysml-0.4.0-py3-none-any.whl",
-    "pycps_build @ https://github.com/pyssporg/pycps_build/releases/download/v0.1.0/pycps_build-0.1.0-py3-none-any.whl",
+    "pycps_build @ https://github.com/pyssporg/pycps_build/releases/download/v0.2.0/pycps_build-0.2.0-py3-none-any.whl",
     "experimental-pyssp-standard @ https://github.com/pyssporg/pyssp_standard_exp/releases/download/v0.9.4.dev0/experimental_pyssp_standard-0.9.4.dev0-py3-none-any.whl"
   ]
 
