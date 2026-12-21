@@ -40,8 +40,8 @@ every later one is an included definition root forwarded as `includes`.
 `pycps_sysml.core_definitions()`
 (`SspModel`, `Analysis`, `Experiment`, `ParameterInterface`, `ParameterSet`,
 `FmuMetadata`, `SspMetadata`) after any repeated `--architecture` roots. That
-function re-exports `pyssp_sysml_definitions.core_definitions()`, so the
-definitions themselves belong to `pyssp_sysml_definitions`; this package only
+function re-exports `pycps_sysml_definitions.core_definitions()`, so the
+definitions themselves belong to `pycps_sysml_definitions`; this package only
 passes the path to the loader. It is off by default: without the flag a model
 must declare the markers it uses, and the example models import the vocabulary
 instead of declaring it.

@@ -7,9 +7,9 @@ The examples import the shared `PysspCore` vocabulary in the files that use it
 (`private import PysspCore::*;`) and supply it as an include root: CLI commands
 pass `--core-definitions`, and Python callers pass
 `pycps_sysml.core_definitions()` in `includes`. That function re-exports
-`pyssp_sysml_definitions.core_definitions()`, so no `.sysml` vocabulary file is
+`pycps_sysml_definitions.core_definitions()`, so no `.sysml` vocabulary file is
 copied into this repository. The role contract is stated once in
-[`docs/roles.md`](../../pyssp_sysml_definitions/docs/roles.md); this page does
+[`docs/roles.md`](../../pycps_sysml_definitions/docs/roles.md); this page does
 not repeat it.
 
 ## Run

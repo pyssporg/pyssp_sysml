@@ -24,7 +24,7 @@ commands.
 
 The example models import the shared `PysspCore` vocabulary and never declare
 its definitions locally; the vocabulary and role contract live in
-`pyssp_sysml_definitions` (roles:
+`pycps_sysml_definitions` (roles:
 `docs/roles.md`). `examples/README.md` indexes the example directories.
 
 `examples/parameter-sets/` holds models for the parameter dialect:

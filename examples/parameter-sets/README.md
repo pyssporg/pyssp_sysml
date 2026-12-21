@@ -5,7 +5,7 @@ mapping, multiple disjoint sets, and a nested component path.
 
 Every model imports the shared `PysspCore` vocabulary, so each command passes
 `--core-definitions`. The vocabulary and its roles are owned by
-[`docs/roles.md`](../../../pyssp_sysml_definitions/docs/roles.md).
+[`docs/roles.md`](../../../pycps_sysml_definitions/docs/roles.md).
 
 ## Run
 

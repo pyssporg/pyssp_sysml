@@ -19,7 +19,7 @@ from pyssp_sysml.artifacts.ssv import generate_parameter_sets
 from pyssp_sysml.sysml.sync import sync_sysml_from_ssd
 
 # The shared PysspCore vocabulary is an include root: pycps_sysml re-exports
-# pyssp_sysml_definitions; no .sysml file is copied into this repository.
+# pycps_sysml_definitions; no .sysml file is copied into this repository.
 CORE_DEFINITIONS = (pycps_sysml.core_definitions(),)
 ARCHITECTURE = Path(__file__).resolve().parent / "aircraft_subset"
 COMPOSITION = "AircraftComposition"

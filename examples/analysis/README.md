@@ -70,7 +70,7 @@ model-root relative (`axis.plant.inputScale`, `axis.plant.gain`,
 Both role markers and their carriers come from the shared `PysspCore`
 vocabulary, imported as `private import PysspCore::*;`. The role contract is
 owned by
-[`docs/roles.md`](../../../pyssp_sysml_definitions/docs/roles.md).
+[`docs/roles.md`](../../../pycps_sysml_definitions/docs/roles.md).
 
 ## Composition
 

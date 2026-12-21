@@ -31,7 +31,7 @@ to wire and package. A model must satisfy both contracts, and producer
 requirements may go beyond what assembly needs.
 
 Do not extend `FmuMetadata` (its schema is canonical in
-`pyssp_sysml_definitions/src/pyssp_sysml_definitions/core.sysml`; extra members
+`pycps_sysml_definitions/src/pycps_sysml_definitions/core.sysml`; extra members
 are rejected). Do not add a registry here: `pycps_build` owns the builder
 contract, registry, and planner. `pyssp_sysml` exports one default builder,
 `SspBuilder` (`pyssp_sysml.builder:SspBuilder`, id `ssp`), registered in the
@@ -103,7 +103,7 @@ first.
 
 The role vocabulary — build metadata, initialization configuration, runtime
 signal — and the carrier that means each are defined in
-`pyssp_sysml_definitions` `docs/roles.md` (short contract in `core.sysml`);
+`pycps_sysml_definitions` `docs/roles.md` (short contract in `core.sysml`);
 `pycps_sysml` implements recognition. This guide states only how each role
 lands in the artifacts.
 
@@ -153,7 +153,7 @@ is rejected as a flat parameter attribute
    SysML attribute.
 
 `FmuMetadata`'s schema is canonical in
-`pyssp_sysml_definitions/src/pyssp_sysml_definitions/core.sysml`; extra members
+`pycps_sysml_definitions/src/pycps_sysml_definitions/core.sysml`; extra members
 are rejected (`pycps_sysml/metadata/fmu_metadata.py:141`). There is no
 annotation channel: a "tag" is a typed definition or a part-type marker.
 

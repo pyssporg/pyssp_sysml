@@ -504,7 +504,7 @@ equivalent as typed attribute containers. They are preserved by
 | --- | --- |
 | `Component/@implementation` | `part def <Part> :> FmuModel` with `attribute fmu_meta : <Part>FmuMetadata` carrying `implementation` |
 | Parameter connectors / bindings | `port def` interfaces, sets, `parameters` ports, and `bind` |
-| `DefaultExperiment` | `attribute defaults : <X>DefaultExperiment` (fields canonical in `pyssp_sysml_definitions/src/pyssp_sysml_definitions/core.sysml`) |
+| `DefaultExperiment` | `attribute defaults : <X>DefaultExperiment` (fields canonical in `pycps_sysml_definitions/src/pycps_sysml_definitions/core.sysml`) |
 
 Connector naming is shape-derived per port: a flat `value`-only port is named
 for the port alone, every other port `port.member`, so one model can mix both.
