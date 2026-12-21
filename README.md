@@ -12,6 +12,12 @@ and schema bindings do not cross.
 parameter resolution; `pyfmi_interfaces` owns everything FMI; this package turns that
 IR into SSP-family artifacts and syncs SSD edits back into SysML.
 
+`pyssp_sysml` also provides the default SSP builder `SspBuilder`
+(`pyssp_sysml.builder:SspBuilder`, id `ssp`) for `pycps_build`, registered in
+the `pyssp.builders` entry-point group. It wraps `generate_ssp`; assembly
+itself never calls a builder. `pycps_build` owns the builder contract, registry,
+and planner.
+
 ## Who This Is For
 
 - `README.md` (this file): package users who want to generate/sync artifacts.
@@ -50,7 +56,8 @@ pip install -r requirements-dev.txt
 ```
 
 This version depends on `pycps-sysml` (which owns the SysML dialect, IR, and
-parameter resolution) and on the refactored `pyssp_standard_exp` model
+parameter resolution), `pycps_build` (builder contract, registry, and planner),
+and on the refactored `pyssp_standard_exp` model
 API (`SSD.xml`, `SSV.xml`, `Connector.type_name`). It does not use the older
 `common_content_ssc` type objects. `sysmlpy` is not a direct dependency:
 `pycps-sysml` pins `sysmlpy==0.96.4` itself. `requirements-dev.txt` is a

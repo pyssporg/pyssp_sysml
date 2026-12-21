@@ -6,8 +6,9 @@ the source of truth.
 ## The important part
 
 `pyssp_sysml` is the last build step. It reads one SysML v2 architecture and
-packages an `.ssp` from FMUs that already exist on disk. It never calls a
-builder.
+packages an `.ssp` from FMUs that already exist on disk. It also exports the
+default `ssp` builder wrapping `generate_ssp` for the `pycps_build` contract;
+assembly itself never calls a builder.
 
 A library that builds FMUs must respect three facts:
 
@@ -31,7 +32,12 @@ requirements may go beyond what assembly needs.
 
 Do not extend `FmuMetadata` (its schema is canonical in
 `pyssp_sysml_definitions/src/pyssp_sysml_definitions/core.sysml`; extra members
-are rejected). Do not add a plugin registry; the seam is the CLI plus files.
+are rejected). Do not add a registry here: `pycps_build` owns the builder
+contract, registry, and planner. `pyssp_sysml` exports one default builder,
+`SspBuilder` (`pyssp_sysml.builder:SspBuilder`, id `ssp`), registered in the
+`pyssp.builders` entry-point group; it wraps `generate_ssp` for `SspModel`
+definitions (excluding the bare marker) and returns an `ArtifactReceipt` of
+kind `ssp`. The assembly seam itself remains the CLI plus files.
 
 ## One-way layering
 
@@ -184,16 +190,18 @@ Exported (`src/pyssp_sysml/__init__.py:13`): `build_ssd`,
 `check_fmu_interfaces`, `generate_ssd`, `generate_parameter_sets`,
 `generate_parameter_mappings`, `generate_ssp`, `generate_analysis`,
 `generate_sysml_from_ssd`, `sync_sysml_from_ssd`; the `pyssp` CLI; artifact
-schemas through `pyssp_standard`.
+schemas through `pyssp_standard`. The default SSP builder is
+`pyssp_sysml.builder:SspBuilder` (id `ssp`), loaded lazily through the
+`pyssp.builders` entry-point group rather than imported by `__init__`.
 
 Gates: `pyssp validate --architecture ... --composition ...` checks the model
 and built FMU interfaces without writing; `check_fmu_interfaces(...)` reports
 all problems in one pass.
 
 Not public: private helpers (`_collect_fmu_resources`, `_connector_name`),
-`SSP_POLICY`, unexported `src/` names, and the
-`pyssp_sysml.{model,core,metadata,parameters}` shims (kept for old imports; new
-code imports `pycps_sysml`).
+`SSP_POLICY`, unexported `src/` names other than the entry-point target
+`builder.py`, and the `pyssp_sysml.{model,core,metadata,parameters}` shims
+(kept for old imports; new code imports `pycps_sysml`).
 
 ## Anti-patterns
 
@@ -202,6 +210,7 @@ code imports `pycps_sysml`).
 - Importing `pyssp_sysml` internals to read a model; use `pycps_sysml.load()`.
 - A producer writing SSD/SSV/SSP XML itself instead of using `pyssp_standard`.
 - Putting a builder call inside `generate_ssp`, or assembly inside a builder.
+  `SspBuilder` wraps `generate_ssp`; assembly never calls it.
 - Shipping an archive built with `--allow-missing-fmus`.
 - Renaming a part to control the resource name.
 
@@ -216,7 +225,8 @@ code imports `pycps_sysml`).
    the port names.
 5. Prove it: load the model, build the FMUs, run `generate_ssp`, assert
    `resources/<PartDefinition>.fmu` exists for every leaf and validates.
-6. Add no discovery or plugin layer until a second consumer needs it.
+6. Register builders through `pycps_build` (`pyssp.builders` entry points); add
+   no second discovery or plugin layer.
 
 ## For agents
 

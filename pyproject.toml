@@ -12,15 +12,17 @@ license = { file = "LICENSE" }
 authors = [
   { name = "pyssp contributors" }
 ]
-# Both dependencies are direct URLs, not index lookups: each URL is an
+# Every dependency is a direct URL, not an index lookup: each URL is an
 # immutable release asset attached by that package's wheels.yml, its tag is
 # v<version>, and an unreleased tag makes the wheel uninstallable.
 #   pycps_sysml      owns the SysML dialect, IR and parameter resolution.
+#   pycps_build      owns the builder contract, registry, and planner.
 #   experimental-pyssp-standard owns the SSP XML object model.
 # sysmlpy is not a direct dependency any more: pycps_sysml pins ==0.96.4 and
 # this package never imports the grammar.
 dependencies = [
     "pycps_sysml @ https://github.com/pyssporg/pycps_sysml/releases/download/v0.4.0/pycps_sysml-0.4.0-py3-none-any.whl",
+    "pycps_build @ https://github.com/pyssporg/pycps_build/releases/download/v0.1.0/pycps_build-0.1.0-py3-none-any.whl",
     "experimental-pyssp-standard @ https://github.com/pyssporg/pyssp_standard_exp/releases/download/v0.9.4.dev0/experimental_pyssp_standard-0.9.4.dev0-py3-none-any.whl"
   ]
 
@@ -32,6 +34,9 @@ dev = [
 
 [project.scripts]
 pyssp = "pyssp_sysml.cli:main"
+
+[project.entry-points."pyssp.builders"]
+ssp = "pyssp_sysml.builder:SspBuilder"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

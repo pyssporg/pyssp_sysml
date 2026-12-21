@@ -39,6 +39,7 @@ LEVEL_MARKERS = ("static", "unit", "component", "contract", "system")
 
 #: Level markers for every test in a file.
 FILE_LEVELS: dict[str, tuple[str, ...]] = {
+    "test_builder.py": ("unit", "component"),
     "test_cli.py": ("system",),
     "test_constraints.py": ("unit",),
     "test_constraints_cli.py": ("system",),
