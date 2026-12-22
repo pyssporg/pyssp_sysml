@@ -34,7 +34,7 @@ class SspBuilder:
         return self.rank(part, architecture) is not None
 
     def build(self, node: BuildNode, context: BuildContext) -> ArtifactReceipt:
-        """Generate ``<PartDefinition>.ssp`` from the loaded architecture."""
+        """Generate ``<PartDefinition>.ssp`` from the graph-selected architecture."""
         output_path = context.output_dir / f"{node.part_def.name}.ssp"
         output_path.parent.mkdir(parents=True, exist_ok=True)
         composition = context.architecture.stored_key(node.part_def)
@@ -42,9 +42,12 @@ class SspBuilder:
             context.architecture,
             output_path,
             composition,
-            fmu_root=context.fmu_root,
+            fmu_root=context.output_dir,
+            source_fmu_root=context.fmu_root,
+            publication_root=context.publication_root,
             selections=dict(context.selections) or None,
             configuration=context.configuration,
+            resolve_selections=False,
         )
         return ArtifactReceipt(
             kind="ssp",

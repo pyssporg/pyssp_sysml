@@ -12,12 +12,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `generate_ssp_from_architecture` packages an already-loaded `Architecture`
   without reparsing, with the same generation options and guards as
   `generate_ssp` apart from source loading and `includes`.
+- Both SSP generators accept `source_fmu_root` as a read-only fallback after
+  `fmu_root`, with root-escape checks and absolute prebuilt source support.
+- Optional `publication_root` rejects any resolved FMU source that overlaps the
+  destination an orchestrator will publish, before writing the SSP archive.
+- `generate_ssp_from_architecture(resolve_selections=False)` accepts an
+  architecture already selected by the build graph without repeating selection,
+  while retaining selection/configuration provenance.
 
 ### Changed
 
-- `SspBuilder` assembles from `BuildContext.architecture`; it no longer requires
-  `architecture_path` or forwards `includes`, and `context.outputs` does not
-  supply FMU sources.
+- `SspBuilder` assembles from the graph-selected `BuildContext.architecture`
+  without resolving its selections again; it no longer requires
+  `architecture_path` or forwards `includes`. It resolves generated FMUs from
+  `context.output_dir` before prebuilt FMUs from `context.fmu_root`;
+  `context.outputs` never supplies FMU sources.
 
 ## [0.7.0] - 2026-11-24
 

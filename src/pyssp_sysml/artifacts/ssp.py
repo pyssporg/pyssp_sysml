@@ -25,6 +25,8 @@ def generate_ssp(
     *,
     parameter_set_prefix: str = DEFAULT_PARAMETER_SET_PREFIX,
     fmu_root: Path | None = None,
+    source_fmu_root: Path | None = None,
+    publication_root: Path | None = None,
     type_check: bool = True,
     validate_fmus: bool = True,
     allow_missing_fmus: bool = False,
@@ -41,8 +43,14 @@ def generate_ssp(
     regardless.
 
     Relative ``fmu_meta.source`` paths are resolved against ``fmu_root`` (the
-    current working directory when omitted). ``SSD`` parameter bindings and
-    packaged SSVs share ``parameter_set_prefix``.
+    current working directory when omitted), then against the optional read-only
+    ``source_fmu_root`` when no primary candidate exists. Absolute sources are
+    used directly. Both roots reject lexical ``..`` escapes. Primary candidates
+    must also remain inside their root after resolving symlinks; fallback
+    candidates may follow caller-provided symlinks to external read-only
+    sources. When ``publication_root`` is supplied, every resolved source must
+    be disjoint from it; this protects inputs from a later publication reset.
+    ``SSD`` parameter bindings and packaged SSVs share ``parameter_set_prefix``.
 
     When ``validate_fmus`` is true (the default), each FMU's
     ``modelDescription.xml`` is checked against the generated SSD connector
@@ -75,6 +83,8 @@ def generate_ssp(
         composition,
         parameter_set_prefix=parameter_set_prefix,
         fmu_root=fmu_root,
+        source_fmu_root=source_fmu_root,
+        publication_root=publication_root,
         type_check=type_check,
         validate_fmus=validate_fmus,
         allow_missing_fmus=allow_missing_fmus,
@@ -91,22 +101,27 @@ def generate_ssp_from_architecture(
     *,
     parameter_set_prefix: str = DEFAULT_PARAMETER_SET_PREFIX,
     fmu_root: Path | None = None,
+    source_fmu_root: Path | None = None,
+    publication_root: Path | None = None,
     type_check: bool = True,
     validate_fmus: bool = True,
     allow_missing_fmus: bool = False,
     selections: Mapping[str, str] | None = None,
     configuration: str | None = None,
     base_index: int = 0,
+    resolve_selections: bool = True,
 ) -> Path:
     """Build an ``.ssp`` archive from an already-loaded architecture.
 
     The architecture object is used directly and is never reloaded. Options,
     selection handling, guards, and FMU source resolution match
-    :func:`generate_ssp`.
+    :func:`generate_ssp`. When ``resolve_selections`` is false, the architecture
+    must already be resolved for ``selections``; selection and configuration
+    values are then used only for archive provenance.
     """
     system = architecture.get_part_def(composition)
     canonical = None
-    if selections:
+    if selections and resolve_selections:
         architecture, canonical = resolve_selected(
             architecture, system, selections, roles=SSP_ROLES
         )
@@ -130,6 +145,8 @@ def generate_ssp_from_architecture(
         output_path,
         parameter_set_prefix=parameter_set_prefix,
         fmu_root=fmu_root,
+        source_fmu_root=source_fmu_root,
+        publication_root=publication_root,
         type_check=type_check,
         validate_fmus=validate_fmus,
         allow_missing_fmus=allow_missing_fmus,

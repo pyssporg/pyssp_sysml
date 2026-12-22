@@ -21,6 +21,7 @@ from pycps_sysml.model import Architecture, load
 
 import pyssp_sysml.artifacts.ssp as ssp_artifacts
 from pyssp_sysml.builder import SspBuilder
+from tests.fixture_files import fixture_text
 from tests.testhelpers import write_model
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -40,9 +41,9 @@ package Example {
 }"""
 
 
-def _load(tmp_path: Path) -> tuple[Path, Architecture]:
+def _load(tmp_path: Path, model: str = MODEL) -> tuple[Path, Architecture]:
     model_path = tmp_path / "model.sysml"
-    write_model(model_path, MODEL)
+    write_model(model_path, model)
     architecture = load(model_path, core_definitions())
     return model_path, architecture
 
@@ -54,6 +55,17 @@ def _node(architecture: Architecture, name: str, scope: BuildScope) -> BuildNode
         part_def=part,
         scope=scope,
     )
+
+
+def _build_fmu(path: Path, origin: str) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(
+            "modelDescription.xml",
+            fixture_text("generate-ssp/valid-model-description.xml"),
+        )
+        archive.writestr("origin.txt", origin)
+    return path
 
 
 def test_builder_id_is_ssp_and_satisfies_the_protocol() -> None:
@@ -124,32 +136,74 @@ def test_build_writes_ssp_and_returns_receipt(
         assert "SystemStructure.ssd" in archive.namelist()
 
 
-def test_build_ignores_decoy_context_outputs(tmp_path: Path) -> None:
+def test_build_treats_context_architecture_as_already_selected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The graph owns selection; the builder forwards only its provenance."""
     _path, architecture = _load(tmp_path)
     system = architecture.get_part_def("System")
-    comp = architecture.get_part_def("Comp")
     node = _node(architecture, "System", BuildScope.COMPOSITE)
+    context = BuildContext(
+        architecture=architecture,
+        composition=architecture.stored_key(system),
+        output_dir=tmp_path / "out",
+        publication_root=tmp_path / "published",
+        selections={"source": "step"},
+        configuration="StepSystem",
+    )
+    seen = {}
+
+    def fake_generate(loaded, output_path, composition, **kwargs):
+        seen.update(loaded=loaded, output_path=output_path, **kwargs)
+        return output_path
+
+    monkeypatch.setattr(
+        "pyssp_sysml.builder.generate_ssp_from_architecture", fake_generate
+    )
+
+    SspBuilder().build(node, context)
+
+    assert seen["loaded"] is architecture
+    assert seen["resolve_selections"] is False
+    assert seen["publication_root"] == tmp_path / "published"
+    assert seen["selections"] == {"source": "step"}
+    assert seen["configuration"] == "StepSystem"
+
+
+def test_build_uses_metadata_roots_and_ignores_fmu_receipts(
+    tmp_path: Path,
+) -> None:
+    model = fixture_text("generate-ssp/builder-metadata-roots.sysml")
+    _path, architecture = _load(tmp_path, model)
+    system = architecture.get_part_def("System")
+    generated = architecture.get_part_def("Generated")
+    node = _node(architecture, "System", BuildScope.COMPOSITE)
+    output_dir = tmp_path / "out"
+    fmu_root = tmp_path / "prebuilt"
+    generated_fmu = _build_fmu(output_dir / "Generated.fmu", "generated")
+    prebuilt_fmu = _build_fmu(
+        fmu_root / "nested/Prebuilt.fmu", "include-only-prebuilt"
+    )
     decoy = tmp_path / "Decoy.fmu"
     decoy.write_bytes(b"not an FMU")
     context = BuildContext(
         architecture=architecture,
         composition=architecture.stored_key(system),
-        output_dir=tmp_path / "out",
+        output_dir=output_dir,
+        fmu_root=fmu_root,
         outputs={
-            architecture.stored_key(comp): ArtifactReceipt(
-                kind="fmu", path=decoy, identity="Comp"
+            architecture.stored_key(generated): ArtifactReceipt(
+                kind="fmu", path=decoy, identity="Generated"
             )
         },
     )
 
-    with pytest.warns(UserWarning, match="FMU source is missing"):
-        receipt = SspBuilder().build(node, context)
+    receipt = SspBuilder().build(node, context)
 
     with zipfile.ZipFile(receipt.path) as archive:
-        assert archive.namelist() == ["SystemStructure.ssd"]
-        ssd = archive.read("SystemStructure.ssd").decode(encoding="utf-8")
-        assert 'name="comp" source=""' in ssd
-        assert "Decoy.fmu" not in ssd
+        assert archive.read("resources/Generated.fmu") == generated_fmu.read_bytes()
+        assert archive.read("resources/Prebuilt.fmu") == prebuilt_fmu.read_bytes()
+        assert b"Decoy.fmu" not in archive.read("SystemStructure.ssd")
 
 
 def test_registry_selects_ssp_for_composite_and_not_leaf(tmp_path: Path) -> None:

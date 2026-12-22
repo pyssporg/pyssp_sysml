@@ -569,6 +569,24 @@ sync_sysml_from_ssd(
 `generate_ssp_from_architecture(architecture, output_path, composition, ...)`
 accepts an already-loaded `pycps_sysml.model.Architecture` and does not reparse
 it. It mirrors `generate_ssp`'s options except source loading and `includes`.
+By default it resolves authored `selections` just like the path-based API. When
+the caller provides an architecture already selected by `pycps_build`, pass
+`resolve_selections=False`; `selections` and `configuration` are then retained
+only for the archive provenance record.
+
+Both SSP generators resolve a relative `fmu_meta.source` from `fmu_root` first,
+then from the optional read-only `source_fmu_root`. Absolute sources remain
+supported. Both roots reject lexical `..` escapes. Primary candidates must stay
+inside `fmu_root` after symlink resolution; fallback candidates may follow
+caller-provided symlinks to external read-only sources. With only `fmu_root`,
+resolution is unchanged. `SspBuilder` uses `context.output_dir` as the primary
+root and `context.fmu_root` as the fallback, so generated and include-only
+prebuilt FMUs compose without staging or reading FMU receipts. When the generic
+`BuildContext.publication_root` is set, every resolved source must be disjoint
+from that root, including absolute sources and fallback symlink targets;
+overlap is rejected before archive creation. The default `None` leaves direct
+callers unchanged. Its context architecture is already graph-selected, so it
+always uses `resolve_selections=False` while preserving selection provenance.
 
 `parameter_set_resource(prefix, set_name)` returns the relative SSV path written
 into the SSD `ParameterBinding` source, for example

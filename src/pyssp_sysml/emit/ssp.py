@@ -134,6 +134,8 @@ def build_ssp(
     *,
     parameter_set_prefix: str = DEFAULT_PARAMETER_SET_PREFIX,
     fmu_root: Path | None = None,
+    source_fmu_root: Path | None = None,
+    publication_root: Path | None = None,
     type_check: bool = True,
     validate_fmus: bool = True,
     allow_missing_fmus: bool = False,
@@ -144,7 +146,11 @@ def build_ssp(
     """Package one projected composition and its built FMUs as an SSP."""
     parameter_set_prefix = _normalise_parameter_set_prefix(parameter_set_prefix)
     fmu_resources = collect_fmu_resources(
-        model, fmu_root, allow_missing=allow_missing_fmus
+        model,
+        fmu_root,
+        source_fmu_root,
+        publication_root=publication_root,
+        allow_missing=allow_missing_fmus,
     )
     for resource in fmu_resources:
         if resource.source is None:

@@ -12,6 +12,7 @@ import pyssp_sysml.artifacts.ssp as ssp_artifacts
 from pyssp_sysml import generate_ssp_from_architecture
 from pyssp_sysml.cli import main
 from pyssp_sysml.artifacts.ssp import generate_ssp
+from pyssp_sysml.emit.fmu_resources import _resolve_within_root
 from tests.fixture_files import fixture_path, fixture_text, render_fixture
 from tests.testhelpers import COMPOSITION_NAME, write_model
 
@@ -66,6 +67,43 @@ def _write_architecture(
     return root
 
 
+def _write_fmu_composition(
+    root: Path, *, generated_source: str, prebuilt_source: str
+) -> Path:
+    write_model(
+        root / "model.sysml",
+        f"""package Example {{
+          part def FmuModel;
+          attribute def FmuMetadata {{
+            attribute source : String;
+            attribute implementation : String;
+          }}
+          attribute def GeneratedFmu :> FmuMetadata {{
+            attribute source = "{generated_source}";
+            attribute implementation = "CoSimulation";
+          }}
+          attribute def PrebuiltFmu :> FmuMetadata {{
+            attribute source = "{prebuilt_source}";
+            attribute implementation = "CoSimulation";
+          }}
+          port def Signal {{ attribute y : Real; }}
+          part def Generated :> FmuModel {{
+            attribute fmu_meta : GeneratedFmu;
+            out port output : Signal;
+          }}
+          part def Prebuilt :> FmuModel {{
+            attribute fmu_meta : PrebuiltFmu;
+            out port output : Signal;
+          }}
+          part def {COMPOSITION_NAME} {{
+            part generated : Generated;
+            part prebuilt : Prebuilt;
+          }}
+        }}""",
+    )
+    return root
+
+
 def _build_fmu(fmu_path: Path) -> Path:
     """Wrap the committed model description as an FMU.
 
@@ -76,6 +114,7 @@ def _build_fmu(fmu_path: Path) -> Path:
     model_description = fixture_text(
         "generate-ssp/valid-model-description.xml"
     )
+    fmu_path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(fmu_path, "w") as archive:
         archive.writestr("modelDescription.xml", model_description)
     return fmu_path
@@ -146,6 +185,8 @@ def test_generate_ssp_source_wrapper_loads_and_delegates(
     options = {
         "parameter_set_prefix": "custom_sets",
         "fmu_root": tmp_path / "fmus",
+        "source_fmu_root": tmp_path / "prebuilt",
+        "publication_root": tmp_path / "published",
         "type_check": False,
         "validate_fmus": False,
         "allow_missing_fmus": True,
@@ -217,6 +258,236 @@ def test_generate_ssp_packages_ssd_fmu_and_parameter_set(tmp_path: Path) -> None
             [parameter] = ssv.xml.parameters
             assert parameter.name == "gain"
             assert parameter.attributes["value"] == "2"
+
+
+def test_generate_ssp_prefers_primary_then_uses_prebuilt_fallback(
+    tmp_path: Path,
+) -> None:
+    architecture_dir = _write_fmu_composition(
+        tmp_path / "arch",
+        generated_source="generated/Generated.fmu",
+        prebuilt_source="prebuilt/Prebuilt.fmu",
+    )
+    primary = tmp_path / "build"
+    fallback = tmp_path / "source"
+    generated = _build_fmu(primary / "generated/Generated.fmu")
+    prebuilt = _build_fmu(fallback / "prebuilt/Prebuilt.fmu")
+    decoy = _build_fmu(fallback / "generated/Generated.fmu")
+    for path, origin in (
+        (generated, "primary"),
+        (prebuilt, "prebuilt"),
+        (decoy, "fallback-decoy"),
+    ):
+        with zipfile.ZipFile(path, "a") as archive:
+            archive.writestr("origin.txt", origin)
+    output_path = tmp_path / "model.ssp"
+
+    generate_ssp(
+        architecture_dir,
+        output_path,
+        COMPOSITION_NAME,
+        fmu_root=primary,
+        source_fmu_root=fallback,
+    )
+
+    with zipfile.ZipFile(output_path) as archive:
+        assert archive.read("resources/Generated.fmu") == generated.read_bytes()
+        assert archive.read("resources/Prebuilt.fmu") == prebuilt.read_bytes()
+
+
+def test_generate_ssp_resolves_include_only_prebuilt_from_fallback(
+    tmp_path: Path,
+) -> None:
+    """A prebuilt leaf needs no producer output or primary-root copy."""
+    architecture_dir = _write_architecture(tmp_path / "arch", source="Comp.fmu")
+    primary = tmp_path / "build"
+    fallback = tmp_path / "prebuilt"
+    prebuilt = _build_fmu(fallback / "Comp.fmu")
+    output_path = tmp_path / "model.ssp"
+
+    generate_ssp(
+        architecture_dir,
+        output_path,
+        COMPOSITION_NAME,
+        fmu_root=primary,
+        source_fmu_root=fallback,
+    )
+
+    with zipfile.ZipFile(output_path) as archive:
+        assert archive.read("resources/Comp.fmu") == prebuilt.read_bytes()
+    assert not primary.exists()
+
+
+def test_generate_ssp_supports_absolute_prebuilt_source_with_roots(
+    tmp_path: Path,
+) -> None:
+    prebuilt = _build_fmu(tmp_path / "prebuilt/Comp.fmu")
+    architecture_dir = _write_architecture(
+        tmp_path / "arch", source=str(prebuilt)
+    )
+    original = prebuilt.read_bytes()
+    output_path = tmp_path / "model.ssp"
+
+    generate_ssp(
+        architecture_dir,
+        output_path,
+        COMPOSITION_NAME,
+        fmu_root=tmp_path / "build",
+        source_fmu_root=tmp_path / "unused",
+    )
+
+    with zipfile.ZipFile(output_path) as archive:
+        assert archive.read("resources/Comp.fmu") == original
+    assert prebuilt.read_bytes() == original
+
+
+def test_generate_ssp_fallback_follows_external_source_symlink(
+    tmp_path: Path,
+) -> None:
+    architecture_dir = _write_architecture(
+        tmp_path / "arch", source="models/fmu/Comp/fmu"
+    )
+    external = tmp_path / "read-only/Comp"
+    external.mkdir(parents=True)
+    shutil.copy2(
+        fixture_path("generate-ssp/valid-model-description.xml"),
+        external / "modelDescription.xml",
+    )
+    link_parent = tmp_path / "prebuilt/models/fmu/Comp"
+    link_parent.mkdir(parents=True)
+    (link_parent / "fmu").symlink_to(external, target_is_directory=True)
+
+    output_path = tmp_path / "model.ssp"
+    generate_ssp(
+        architecture_dir,
+        output_path,
+        COMPOSITION_NAME,
+        fmu_root=tmp_path / "build",
+        source_fmu_root=tmp_path / "prebuilt",
+    )
+
+    with zipfile.ZipFile(output_path) as archive:
+        assert "resources/Comp.fmu" in archive.namelist()
+
+
+def test_generate_ssp_rejects_fallback_target_overlapping_publication_root(
+    tmp_path: Path,
+) -> None:
+    architecture_dir = _write_architecture(tmp_path / "arch", source="Comp.fmu")
+    publication_root = tmp_path / "out"
+    source = _build_fmu(publication_root / "read-only/Comp.fmu")
+    original = source.read_bytes()
+    sentinel = publication_root / "previous.txt"
+    sentinel.write_text("keep me", encoding="utf-8")
+    fallback = tmp_path / "prebuilt"
+    fallback.mkdir()
+    (fallback / "Comp.fmu").symlink_to(source)
+    output_path = tmp_path / "model.ssp"
+
+    with pytest.raises(ValueError, match="publication root"):
+        generate_ssp(
+            architecture_dir,
+            output_path,
+            COMPOSITION_NAME,
+            fmu_root=tmp_path / "build",
+            source_fmu_root=fallback,
+            publication_root=publication_root,
+        )
+
+    assert source.read_bytes() == original
+    assert sentinel.read_text(encoding="utf-8") == "keep me"
+    assert not output_path.exists()
+
+
+def test_generate_ssp_primary_rejects_external_symlink_target(
+    tmp_path: Path,
+) -> None:
+    architecture_dir = _write_architecture(tmp_path / "arch", source="Comp.fmu")
+    external = _build_fmu(tmp_path / "read-only/Comp.fmu")
+    primary = tmp_path / "build"
+    primary.mkdir()
+    (primary / "Comp.fmu").symlink_to(external)
+
+    with pytest.raises(ValueError, match="escapes FMU root"):
+        generate_ssp(
+            architecture_dir,
+            tmp_path / "model.ssp",
+            COMPOSITION_NAME,
+            fmu_root=primary,
+        )
+
+
+@pytest.mark.parametrize("allow_external_symlinks", [False, True])
+def test_fmu_resolution_rejects_lexical_escape_for_both_root_types(
+    tmp_path: Path, allow_external_symlinks: bool
+) -> None:
+    with pytest.raises(ValueError, match="escapes FMU root"):
+        _resolve_within_root(
+            Path("../outside.fmu"),
+            tmp_path / "root",
+            allow_external_symlinks=allow_external_symlinks,
+        )
+
+
+def test_generate_ssp_rejects_relative_source_escaping_roots(
+    tmp_path: Path,
+) -> None:
+    architecture_dir = _write_architecture(
+        tmp_path / "arch", source="../outside.fmu"
+    )
+    primary = tmp_path / "roots/primary"
+    fallback = tmp_path / "roots/fallback"
+    _build_fmu(tmp_path / "roots/outside.fmu")
+
+    with pytest.raises(ValueError, match="escapes FMU root"):
+        generate_ssp(
+            architecture_dir,
+            tmp_path / "model.ssp",
+            COMPOSITION_NAME,
+            fmu_root=primary,
+            source_fmu_root=fallback,
+        )
+
+
+def test_generate_ssp_single_root_resolution_is_unchanged(
+    tmp_path: Path,
+) -> None:
+    architecture_dir = _write_architecture(
+        tmp_path / "arch", source="nested/Comp.fmu"
+    )
+    fmu_root = tmp_path / "fmus"
+    source = _build_fmu(fmu_root / "nested/Comp.fmu")
+    output_path = tmp_path / "model.ssp"
+
+    generate_ssp(
+        architecture_dir,
+        output_path,
+        COMPOSITION_NAME,
+        fmu_root=fmu_root,
+    )
+
+    with zipfile.ZipFile(output_path) as archive:
+        assert archive.read("resources/Comp.fmu") == source.read_bytes()
+
+
+def test_generate_ssp_missing_fmu_lists_every_searched_root(
+    tmp_path: Path,
+) -> None:
+    architecture_dir = _write_architecture(tmp_path / "arch", source="Comp.fmu")
+    primary = tmp_path / "build"
+    fallback = tmp_path / "prebuilt"
+
+    with pytest.raises(FileNotFoundError) as error:
+        generate_ssp(
+            architecture_dir,
+            tmp_path / "model.ssp",
+            COMPOSITION_NAME,
+            fmu_root=primary,
+            source_fmu_root=fallback,
+        )
+
+    assert str(primary / "Comp.fmu") in str(error.value)
+    assert str(fallback / "Comp.fmu") in str(error.value)
 
 
 def test_generate_ssp_rejects_unsafe_parameter_set_prefix(tmp_path: Path) -> None:

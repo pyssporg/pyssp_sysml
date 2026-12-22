@@ -17,7 +17,8 @@ A library that builds FMUs must respect three facts:
 2. FMU variable names must match the SysML ports and attributes that become SSD
    connectors.
 3. `fmu_meta.source` points at the built `.fmu` file or extracted FMU directory;
-   relative paths resolve against `fmu_root`.
+   relative paths resolve against `fmu_root`, then the optional read-only
+   `source_fmu_root`. Absolute paths are used directly.
 
 Everything else is layering: producers run before assembly, orchestrators
 sequence them, and no layer imports a later one.
@@ -38,9 +39,19 @@ contract, registry, and planner. `pyssp_sysml` exports one default builder,
 `pyssp.builders` entry-point group; it wraps `generate_ssp_from_architecture`
 for `SspModel` definitions (excluding the bare marker) and returns an
 `ArtifactReceipt` of kind `ssp`. It uses `BuildContext.architecture` directly,
-without `architecture_path` or `includes`. FMU locations come only from
-`fmu_meta.source` resolved against `fmu_root`; `context.outputs` is not an FMU
-source. The assembly seam itself remains the CLI plus files.
+without `architecture_path` or `includes`. The `pycps_build` graph has already
+resolved `context.selections` into that architecture; the builder therefore
+passes `resolve_selections=False` and forwards selections/configuration only for
+archive provenance. Path-based `generate_ssp` still resolves authored selections.
+FMU locations come only from
+`fmu_meta.source`: `context.output_dir` is the primary root for generated FMUs
+and `context.fmu_root` is the read-only prebuilt fallback. Include-only prebuilt
+FMUs therefore need no build node or staging copy. `context.outputs` and FMI/FMU
+receipts are never FMU sources. If the orchestrator supplies the generic
+`context.publication_root`, assembly rejects every metadata-resolved source that
+overlaps it before creating an archive, protecting absolute paths and fallback
+symlink targets that have no receipt. Its default `None` adds no restriction.
+The assembly seam itself remains the CLI plus files.
 
 ## One-way layering
 
@@ -87,9 +98,11 @@ selected.
 
 - Emit an FMU whose variable names match the SysML ports and attributes that
   become SSD connectors.
-- Put it where `fmu_meta.source` points, or pass `fmu_root`. A declared source
-  that does not exist is an error; a leaf with no source is a design
-  placeholder, not a shippable leaf in a built archive.
+- Put generated FMUs at `<output_dir>/<fmu_meta.source>` for builder-led
+  assembly. Prebuilt FMUs can remain under `context.fmu_root` (the SSP API's
+  `source_fmu_root`). A declared source missing from both roots is an error that
+  lists both candidates; a leaf with no source is a design placeholder, not a
+  shippable leaf in a built archive.
 - Do not rename the part definition to control the file name. The archive name
   is derived (`pycps_sysml/core/fmi_helpers.py:15`).
 - Set `implementation` to `CoSimulation` or `ModelExchange`; it is validated
@@ -98,9 +111,11 @@ selected.
 
 Assembler guarantees: SSD `Component/@source` is always
 `resources/<PartDefinition>.fmu` (the authored path never appears); a declared
-FMU file or extracted directory is copied into the archive; `generate ssp`
-always rebuilds the SSD from SysML, so external SSD edits need `pyssp sync ssd`
-first.
+FMU file or extracted directory is copied into the archive without modifying a
+prebuilt source. Both roots reject lexical `..` escapes; the primary root also
+rejects symlink escapes, while the read-only fallback may follow explicit
+symlinks to external sources. `generate ssp` always rebuilds the SSD from SysML,
+so external SSD edits need `pyssp sync ssd` first.
 
 ## Role landing
 

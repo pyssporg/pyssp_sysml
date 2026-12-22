@@ -11,7 +11,7 @@ from pyssp_standard import SSD, SSP, SSV
 
 from pyssp_sysml.cli import _parse_selections, main
 from pyssp_sysml.artifacts.ssd import build_ssd, generate_ssd
-from pyssp_sysml.artifacts.ssp import generate_ssp
+from pyssp_sysml.artifacts.ssp import generate_ssp, generate_ssp_from_architecture
 from pyssp_sysml.artifacts.analysis import generate_analysis
 from pyssp_sysml.sysml.sync import sync_sysml_from_ssd
 from pyssp_sysml.sysml.generate import generate_sysml_from_ssd
@@ -206,6 +206,64 @@ def test_generate_ssp_uses_the_selected_variant(tmp_path: Path) -> None:
             assert ssd.system is not None
             sources = {element.name: element.source for element in ssd.system.elements}
     assert sources["source"] == "resources/Sine.fmu"
+
+
+def test_generate_ssp_from_selected_architecture_resolves_only_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A selected architecture skips resolution but keeps its provenance."""
+    _path, architecture = _load_architecture(tmp_path, DEFINITION_VARIATION_FMU)
+    selections = {"source": "stepImplementation"}
+    selected, _canonical = resolve_selected(
+        architecture,
+        architecture.get_part_def("System"),
+        selections,
+        roles=SSP_ROLES,
+    )
+
+    def fail_second_resolution(*args, **kwargs):
+        raise AssertionError("selected architecture must not be resolved again")
+
+    monkeypatch.setattr(
+        "pyssp_sysml.artifacts.ssp.resolve_selected", fail_second_resolution
+    )
+    with pytest.warns(UserWarning, match="FMU source is missing"):
+        output = generate_ssp_from_architecture(
+            selected,
+            tmp_path / "out" / "System.ssp",
+            "System",
+            allow_missing_fmus=True,
+            selections=selections,
+            configuration="StepSystem",
+            resolve_selections=False,
+        )
+
+    with zipfile.ZipFile(output) as archive:
+        assert json.loads(archive.read("extra/org.pyssp/selection.json")) == {
+            "composition": "System",
+            "configuration": "StepSystem",
+            "selections": selections,
+        }
+    with SSP(output, mode="r") as ssp:
+        with ssp.system_structure() as ssd:
+            assert ssd.system is not None
+            sources = {element.name: element.source for element in ssd.system.elements}
+    assert sources["source"] == "resources/Step.fmu"
+
+
+def test_generate_ssp_still_rejects_invalid_authored_selection(
+    tmp_path: Path,
+) -> None:
+    path, _ = _load_architecture(tmp_path, DEFINITION_VARIATION_FMU)
+
+    with pytest.raises(ValueError, match="Unknown selection key 'missing'"):
+        generate_ssp(
+            path,
+            tmp_path / "out" / "System.ssp",
+            "System",
+            allow_missing_fmus=True,
+            selections={"missing": "stepImplementation"},
+        )
 
 
 def test_resolve_rejects_an_unknown_key(tmp_path: Path) -> None:
