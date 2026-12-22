@@ -21,11 +21,17 @@ class SspBuilder:
 
     id = "ssp"
 
-    def handles(self, part: PartDefinition, architecture: Architecture) -> bool:
+    def rank(
+        self, part: PartDefinition, architecture: Architecture
+    ) -> tuple[int, ...] | None:
         """Claim ``SspModel`` definitions, excluding the bare marker itself."""
         if part.name.rsplit("::", 1)[-1] == SSP_MODEL_MARKER:
-            return False
-        return is_ssp_model(architecture, part)
+            return None
+        return (0,) if is_ssp_model(architecture, part) else None
+
+    def handles(self, part: PartDefinition, architecture: Architecture) -> bool:
+        """Claim ``SspModel`` definitions, excluding the bare marker itself."""
+        return self.rank(part, architecture) is not None
 
     def build(self, node: BuildNode, context: BuildContext) -> ArtifactReceipt:
         """Generate ``<PartDefinition>.ssp`` from the on-disk FMUs."""
