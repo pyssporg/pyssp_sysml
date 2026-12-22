@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from pycps_sysml.metadata.roles import SSP_ROLES
-from pycps_sysml.model import load
+from pycps_sysml.model import Architecture, load
 from pycps_sysml.parameters.constraints import enforce_constraints
 from pycps_sysml.parameters.variation import resolve_selected
 
@@ -69,6 +69,41 @@ def generate_ssp(
     (the default) loads only the model's own declarations.
     """
     architecture = load(architecture_path, *includes)
+    return generate_ssp_from_architecture(
+        architecture,
+        output_path,
+        composition,
+        parameter_set_prefix=parameter_set_prefix,
+        fmu_root=fmu_root,
+        type_check=type_check,
+        validate_fmus=validate_fmus,
+        allow_missing_fmus=allow_missing_fmus,
+        selections=selections,
+        configuration=configuration,
+        base_index=base_index,
+    )
+
+
+def generate_ssp_from_architecture(
+    architecture: Architecture,
+    output_path: Path,
+    composition: str,
+    *,
+    parameter_set_prefix: str = DEFAULT_PARAMETER_SET_PREFIX,
+    fmu_root: Path | None = None,
+    type_check: bool = True,
+    validate_fmus: bool = True,
+    allow_missing_fmus: bool = False,
+    selections: Mapping[str, str] | None = None,
+    configuration: str | None = None,
+    base_index: int = 0,
+) -> Path:
+    """Build an ``.ssp`` archive from an already-loaded architecture.
+
+    The architecture object is used directly and is never reloaded. Options,
+    selection handling, guards, and FMU source resolution match
+    :func:`generate_ssp`.
+    """
     system = architecture.get_part_def(composition)
     canonical = None
     if selections:

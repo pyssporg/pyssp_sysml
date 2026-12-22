@@ -14,7 +14,7 @@ status: current
 
 ```text
 src/pyssp_sysml/
-├── __init__.py      canonical public surface: 8 generator functions plus check_fmu_interfaces
+├── __init__.py      canonical public surface: 9 generator functions plus check_fmu_interfaces
 ├── cli.py           `pyssp` entrypoint
 ├── artifacts/       analysis.py preflight.py ssd.py ssm.py ssp.py ssv.py
 ├── projection/      model.py parts.py system.py: the only pycps consumer
@@ -49,10 +49,12 @@ imported here.
 
 Public functions: `build_ssd`, `generate_ssd`, `generate_parameter_sets`,
 `generate_parameter_mappings`, `generate_analysis`, `generate_ssp`,
-`generate_sysml_from_ssd`, `sync_sysml_from_ssd`, and
-`check_fmu_interfaces`. Each path-based generator takes keyword-only `includes`
-for `pycps_sysml.load(model, *includes)`; an empty sequence is the default and
-`--core-definitions` is off (`INFO-032`, `INFO-021`). `emit/fmu_resources.py`
+`generate_ssp_from_architecture`, `generate_sysml_from_ssd`,
+`sync_sysml_from_ssd`, and `check_fmu_interfaces`. Each path-based generator
+takes keyword-only `includes` for `pycps_sysml.load(model, *includes)`; an empty
+sequence is the default and `--core-definitions` is off (`INFO-032`,
+`INFO-021`). `generate_ssp_from_architecture` instead consumes an already-loaded
+`Architecture` without reparsing. `emit/fmu_resources.py`
 owns the shared FMU source resolution that `ssp.py` and
 `artifacts/preflight.py` use; preflight holds the read-only interface check
 behind `pyssp validate`.

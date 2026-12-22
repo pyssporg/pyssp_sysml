@@ -5,8 +5,11 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from pycps_sysml.model import load
 from pyssp_standard import SSP, SSV
 
+import pyssp_sysml.artifacts.ssp as ssp_artifacts
+from pyssp_sysml import generate_ssp_from_architecture
 from pyssp_sysml.cli import main
 from pyssp_sysml.artifacts.ssp import generate_ssp
 from tests.fixture_files import fixture_path, fixture_text, render_fixture
@@ -96,6 +99,87 @@ def _component(ssp_path: Path):
                 for element in ssd.system.elements
                 if element.name == "comp"
             )
+
+
+def test_generate_ssp_from_architecture_uses_loaded_fmu_source(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    architecture_dir = _write_architecture(
+        tmp_path / "arch", source=str(tmp_path / "Comp.fmu")
+    )
+    _build_fmu(tmp_path / "Comp.fmu")
+    architecture = load(architecture_dir)
+    project = ssp_artifacts.project_system
+    projected = []
+
+    def spy_project(loaded, system, **kwargs):
+        projected.append(loaded)
+        return project(loaded, system, **kwargs)
+
+    def fail_load(*args, **kwargs):
+        raise AssertionError("loaded architecture must not be reloaded")
+
+    monkeypatch.setattr(ssp_artifacts, "project_system", spy_project)
+    monkeypatch.setattr(ssp_artifacts, "load", fail_load)
+    output_path = tmp_path / "model.ssp"
+
+    result = generate_ssp_from_architecture(
+        architecture, output_path, COMPOSITION_NAME
+    )
+
+    assert result == output_path
+    assert projected == [architecture]
+    assert _component(output_path).source == "resources/Comp.fmu"
+    with zipfile.ZipFile(output_path) as archive:
+        assert "resources/Comp.fmu" in archive.namelist()
+
+
+def test_generate_ssp_source_wrapper_loads_and_delegates(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "model.sysml"
+    includes = (tmp_path / "definitions",)
+    output_path = tmp_path / "model.ssp"
+    architecture = object()
+    load_calls = []
+    generate_calls = []
+    options = {
+        "parameter_set_prefix": "custom_sets",
+        "fmu_root": tmp_path / "fmus",
+        "type_check": False,
+        "validate_fmus": False,
+        "allow_missing_fmus": True,
+        "selections": {"Variant": "Choice"},
+        "configuration": "test",
+        "base_index": 1,
+    }
+
+    def fake_load(path, *included):
+        load_calls.append((path, included))
+        return architecture
+
+    def fake_generate(loaded, output, composition, **kwargs):
+        generate_calls.append((loaded, output, composition, kwargs))
+        return output
+
+    monkeypatch.setattr(ssp_artifacts, "load", fake_load)
+    monkeypatch.setattr(
+        ssp_artifacts, "generate_ssp_from_architecture", fake_generate
+    )
+
+    result = generate_ssp(
+        source,
+        output_path,
+        "System",
+        includes=includes,
+        **options,
+    )
+
+    assert result == output_path
+    assert load_calls == [(source, includes)]
+    assert generate_calls == [
+        (architecture, output_path, "System", options)
+    ]
 
 
 def test_generate_ssp_packages_ssd_fmu_and_parameter_set(tmp_path: Path) -> None:

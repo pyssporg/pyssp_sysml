@@ -7,8 +7,8 @@ the source of truth.
 
 `pyssp_sysml` is the last build step. It reads one SysML v2 architecture and
 packages an `.ssp` from FMUs that already exist on disk. It also exports the
-default `ssp` builder wrapping `generate_ssp` for the `pycps_build` contract;
-assembly itself never calls a builder.
+default `ssp` builder wrapping `generate_ssp_from_architecture` for the
+`pycps_build` contract; assembly itself never calls a builder.
 
 A library that builds FMUs must respect three facts:
 
@@ -35,9 +35,12 @@ Do not extend `FmuMetadata` (its schema is canonical in
 are rejected). Do not add a registry here: `pycps_build` owns the builder
 contract, registry, and planner. `pyssp_sysml` exports one default builder,
 `SspBuilder` (`pyssp_sysml.builder:SspBuilder`, id `ssp`), registered in the
-`pyssp.builders` entry-point group; it wraps `generate_ssp` for `SspModel`
-definitions (excluding the bare marker) and returns an `ArtifactReceipt` of
-kind `ssp`. The assembly seam itself remains the CLI plus files.
+`pyssp.builders` entry-point group; it wraps `generate_ssp_from_architecture`
+for `SspModel` definitions (excluding the bare marker) and returns an
+`ArtifactReceipt` of kind `ssp`. It uses `BuildContext.architecture` directly,
+without `architecture_path` or `includes`. FMU locations come only from
+`fmu_meta.source` resolved against `fmu_root`; `context.outputs` is not an FMU
+source. The assembly seam itself remains the CLI plus files.
 
 ## One-way layering
 
@@ -188,8 +191,9 @@ delivered archive must have every FMU attached and pass validation.
 
 Exported (`src/pyssp_sysml/__init__.py:13`): `build_ssd`,
 `check_fmu_interfaces`, `generate_ssd`, `generate_parameter_sets`,
-`generate_parameter_mappings`, `generate_ssp`, `generate_analysis`,
-`generate_sysml_from_ssd`, `sync_sysml_from_ssd`; the `pyssp` CLI; artifact
+`generate_parameter_mappings`, `generate_ssp`,
+`generate_ssp_from_architecture`, `generate_analysis`, `generate_sysml_from_ssd`,
+`sync_sysml_from_ssd`; the `pyssp` CLI; artifact
 schemas through `pyssp_standard`. The default SSP builder is
 `pyssp_sysml.builder:SspBuilder` (id `ssp`), loaded lazily through the
 `pyssp.builders` entry-point group rather than imported by `__init__`.
@@ -210,7 +214,7 @@ Not public: private helpers (`_collect_fmu_resources`, `_connector_name`),
 - Importing `pyssp_sysml` internals to read a model; use `pycps_sysml.load()`.
 - A producer writing SSD/SSV/SSP XML itself instead of using `pyssp_standard`.
 - Putting a builder call inside `generate_ssp`, or assembly inside a builder.
-  `SspBuilder` wraps `generate_ssp`; assembly never calls it.
+  `SspBuilder` wraps `generate_ssp_from_architecture`; assembly never calls it.
 - Shipping an archive built with `--allow-missing-fmus`.
 - Renaming a part to control the resource name.
 

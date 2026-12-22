@@ -14,9 +14,10 @@ IR into SSP-family artifacts and syncs SSD edits back into SysML.
 
 `pyssp_sysml` also provides the default SSP builder `SspBuilder`
 (`pyssp_sysml.builder:SspBuilder`, id `ssp`) for `pycps_build`, registered in
-the `pyssp.builders` entry-point group. It wraps `generate_ssp`; assembly
-itself never calls a builder. `pycps_build` owns the builder contract, registry,
-and planner.
+the `pyssp.builders` entry-point group. It wraps
+`generate_ssp_from_architecture` with the context's loaded architecture;
+assembly itself never calls a builder. `pycps_build` owns the builder contract,
+registry, and planner.
 
 ## Who This Is For
 
@@ -564,6 +565,10 @@ sync_sysml_from_ssd(
     synthesize_external_parts=True,
 )
 ```
+
+`generate_ssp_from_architecture(architecture, output_path, composition, ...)`
+accepts an already-loaded `pycps_sysml.model.Architecture` and does not reparse
+it. It mirrors `generate_ssp`'s options except source loading and `includes`.
 
 `parameter_set_resource(prefix, set_name)` returns the relative SSV path written
 into the SSD `ParameterBinding` source, for example

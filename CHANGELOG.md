@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `generate_ssp_from_architecture` packages an already-loaded `Architecture`
+  without reparsing, with the same generation options and guards as
+  `generate_ssp` apart from source loading and `includes`.
+
+### Changed
+
+- `SspBuilder` assembles from `BuildContext.architecture`; it no longer requires
+  `architecture_path` or forwards `includes`, and `context.outputs` does not
+  supply FMU sources.
+
 ## [0.7.0] - 2026-11-24
 
 ### Added
