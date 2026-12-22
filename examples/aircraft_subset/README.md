@@ -52,7 +52,7 @@ workspace `README.md`.
 and flight status back into the autopilot. The applied `NominalSet` supplies
 `autopilot.parameters.note`, `waypointCount`, and `waypointX_km`. The role
 markers and parameter-set contract are owned by
-[`docs/roles.md`](../../../pyssp_sysml_definitions/docs/roles.md).
+[`docs/roles.md`](../../../pycps_sysml_definitions/docs/roles.md).
 
 ## Composition
 

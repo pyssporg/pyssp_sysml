@@ -17,7 +17,8 @@ PROJECT = Path(__file__).resolve().parents[1]
 PACKAGE = PROJECT / "src" / "pyssp_sysml"
 
 #: The documented public surface. Nothing else may sit at the package root.
-ROOT_MODULES = frozenset({"__init__.py", "cli.py"})
+#: ``builder.py`` is the lazily loaded entry-point target for ``pyssp.builders``.
+ROOT_MODULES = frozenset({"__init__.py", "cli.py", "builder.py"})
 
 #: Domain packages. A new top-level package is a deliberate edit to this list.
 SUBPACKAGES = frozenset(

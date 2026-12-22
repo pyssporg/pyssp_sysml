@@ -18,7 +18,7 @@ SSD, or the raised error.
 
 `template.sysml` is the one composition every metadata test varies. It imports
 the shipped `PysspCore` vocabulary, so `FmuModel` and `FmuMetadata` come from
-`pyssp_sysml_definitions.core_definitions()`; only a test that probes the
+`pycps_sysml_definitions.core_definitions()`; only a test that probes the
 resolver's schema defaults shadows `FmuMetadata` locally. The two sync cases
 use a local schema because `sync_sysml_from_ssd` writes a self-contained model
 and does not preserve the import. The concrete definition and the part body
@@ -42,4 +42,4 @@ template and two complete documents). The template is filled with
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-10-28 | Moved out of `tests/test_fmu_metadata.py` | The documents belong in files; marker, concrete, and part body stay inline as fragments |
-| 2026-11-23 | Load the shipped `PysspCore` root instead of restating the marker | The vocabulary is owned by `pyssp_sysml_definitions` |
+| 2026-11-23 | Load the shipped `PysspCore` root instead of restating the marker | The vocabulary is owned by `pycps_sysml_definitions` |

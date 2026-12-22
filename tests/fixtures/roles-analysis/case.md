@@ -37,4 +37,4 @@ written verbatim, so the fixture bytes are the literal bytes.
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-10-28 | Moved out of `tests/test_roles_analysis.py` | Documents belong in files; the derived variants stay `.replace()` edits |
-| 2026-11-23 | Import the shipped vocabulary | Role markers and the experiment schema are canonical in `pyssp_sysml_definitions` |
+| 2026-11-23 | Import the shipped vocabulary | Role markers and the experiment schema are canonical in `pycps_sysml_definitions` |

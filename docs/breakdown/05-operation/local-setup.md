@@ -34,7 +34,7 @@ python3 -m pip install -e ../pyssp_standard_exp
 `pyproject.toml` declares two direct-URL wheels:
 
 - `pycps-sysml` 0.4.0, which pins `sysmlpy==0.96.4` itself and depends on
-  `pyssp-sysml-definitions`;
+  `pycps-sysml-definitions` 0.2.0;
 - `experimental-pyssp-standard` 0.9.4.dev0.
 
 `sysmlpy` is no longer a direct dependency: this package never imports the
