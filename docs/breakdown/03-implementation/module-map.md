@@ -16,9 +16,10 @@ status: current
 src/pyssp_sysml/
 ├── __init__.py      canonical public surface: 9 generator functions plus check_fmu_interfaces
 ├── cli.py           `pyssp` entrypoint
+├── builder.py       current SspBuilder graph adapter for pycps_build
 ├── artifacts/       analysis.py preflight.py ssd.py ssm.py ssp.py ssv.py
 ├── projection/      model.py parts.py system.py: the only pycps consumer
-├── emit/            ssd.py ssv.py ssm.py ssp.py analysis.py: parser-free
+├── emit/            ssd.py ssv.py ssm.py ssp.py analysis.py: parser-free writers, not pycps_build builders
 ├── sysml/           generate.py sync.py
 ├── core/            paths.py (real); the rest are shims
 ├── metadata/        shims
@@ -43,9 +44,18 @@ re-export shim naming its `pycps_sysml` owner. The shims keep old
 `tests/test_module_layout.py` ratchets them to a docstring plus one import and
 is the static gate (`TEST-002`).
 
-Dependencies are two direct-URL wheels: `pycps-sysml` 0.4.0 and
-`experimental-pyssp-standard` (`INFO-020`). `sysmlpy` is transitive, never
-imported here.
+Dependencies are three direct-URL wheels: `pycps-sysml` 0.4.0,
+`pycps_build` 0.2.0, and `experimental-pyssp-standard` (`INFO-020`,
+`pyproject.toml:23`). `sysmlpy` is transitive, never imported here.
+`pycps_build` remains required despite the standalone-first candidate.
+
+`builder.py` currently holds the only SSP graph adapter. Its `SspBuilder`
+imports `BuildNode`, `BuildContext`, and `ArtifactReceipt`
+(`src/pyssp_sysml/builder.py:12`), implements graph rank and handles, and
+returns an SSP receipt (`src/pyssp_sysml/builder.py:24`,
+`src/pyssp_sysml/builder.py:36`). This is the existing exception, not a template
+for standalone artifact builders. Any new graph integration belongs in a
+separate local adapter.
 
 Public functions: `build_ssd`, `generate_ssd`, `generate_parameter_sets`,
 `generate_parameter_mappings`, `generate_analysis`, `generate_ssp`,

@@ -7,6 +7,7 @@ stream.
 
 | Date | ID | Decision | Layers | Status | Record |
 |---|---|---|---|---|---|
+| 2026-12-22 | AD-011 | SSP assembly uses authored FMU source paths | architecture, implementation, verification | accepted | `AD-011` |
 | 2026-11-22 | AD-010 | SSP emission splits into projection and emission inside one repository | architecture, implementation, verification | accepted | `AD-010` |
 | 2026-11-20 | AD-009 | Generated FMU components specialize FmuModel | architecture, implementation | accepted | `AD-009` |
 | 2026-11-19 | AD-008 | implementation is closed and the SSD keeps only the SSP experiment fields | architecture, implementation | accepted | `AD-008` |

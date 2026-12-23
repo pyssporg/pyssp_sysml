@@ -48,6 +48,15 @@ library boundary; the CLI is the public surface for other projects.
 - **The artifact is the library boundary.** Cross-project interchange is the
   SSD, SSV, SSM, or SSP artifact. A Python consumer uses only documented public
   functions; parser internals and schema bindings do not cross.
+- **Standalone artifact APIs stay standalone.** Public generators and new
+  artifact builders take explicit domain inputs and destinations through native
+  `Path` objects. New builders return `Path` or `list[Path]`. They never import
+  or expose `BuildNode`, `BuildContext`, or `ArtifactReceipt` and never own
+  registry, rank, handles, or entry-point concerns. Standalone APIs must be
+  usable without importing `pycps_build`. The current
+  `pyssp_sysml.builder:SspBuilder` is the existing graph-adapter exception, not
+  a pattern for new APIs. Put any new `pycps_build` integration in a separate
+  local graph adapter.
 - **The SysML dialect is not owned here.** Parsing, the IR, the marker roles,
   the parameter dialect and selection resolution come from `pycps_sysml`.
   Nothing under `src/` imports `sysmlpy`; `tests/test_module_layout.py` enforces

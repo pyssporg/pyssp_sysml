@@ -36,5 +36,15 @@ enforcement, and one projection call. No module in `emit` imports
 `pycps_sysml`. `artifacts.ssd.build_ssd` keeps its legacy
 `(ssd, part_def, architecture)` signature as a thin projecting adapter.
 
+These `build_*` functions are parser-free writers, not `pycps_build` builders.
+Their names do not imply `BuildNode`, `BuildContext`, `ArtifactReceipt`,
+registry, rank, handles, or entry-point responsibilities. The only current
+`pycps_build` adapter is `pyssp_sysml.builder:SspBuilder`
+(`src/pyssp_sysml/builder.py:19`), which owns SSP graph claiming and receipt
+creation (`src/pyssp_sysml/builder.py:24`, `src/pyssp_sysml/builder.py:36`,
+`src/pyssp_sysml/builder.py:52`). It is the existing graph-adapter exception;
+new standalone artifact builders must not copy its coupling. Any new graph
+integration belongs in a separate local adapter.
+
 The FMI model description is `pyfmi_interfaces`'s; it reads the same interface and
 never the applied set values (`INFO-031`).

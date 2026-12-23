@@ -12,12 +12,18 @@ and schema bindings do not cross.
 parameter resolution; `pyfmi_interfaces` owns everything FMI; this package turns that
 IR into SSP-family artifacts and syncs SSD edits back into SysML.
 
-`pyssp_sysml` also provides the default SSP builder `SspBuilder`
-(`pyssp_sysml.builder:SspBuilder`, id `ssp`) for `pycps_build`, registered in
-the `pyssp.builders` entry-point group. It wraps
-`generate_ssp_from_architecture` with the context's loaded architecture;
-assembly itself never calls a builder. `pycps_build` owns the builder contract,
-registry, and planner.
+Direct generation uses standalone public functions with explicit domain inputs
+and native paths; it does not involve graph nodes, contexts, or receipts. New
+artifact builders must preserve that boundary and return `Path` or
+`list[Path]`.
+
+The current `pyssp_sysml.builder:SspBuilder` (id `ssp`) is the existing
+graph-adapter exception, not a pattern for new artifact APIs. Registered in the
+`pyssp.builders` entry-point group, it wraps
+`generate_ssp_from_architecture` with the context's loaded architecture and
+returns an `ArtifactReceipt`. Assembly itself never calls a builder.
+`pycps_build` owns the graph builder contract, registry, and planner. Any new
+`pycps_build` integration belongs in a separate local graph adapter.
 
 ## Who This Is For
 
@@ -64,6 +70,9 @@ API (`SSD.xml`, `SSV.xml`, `Connector.type_name`). It does not use the older
 `pycps-sysml` pins `sysmlpy==0.96.4` itself. `requirements-dev.txt` is a
 single `-e ".[dev]"` line: the runtime dependencies are the release wheels
 pinned in `pyproject.toml`, not a separate git reference.
+`pycps_build` is a required package dependency today. The standalone-first
+candidate does not change current installation metadata or make that dependency
+optional.
 
 If you are working in the flat ecosystem workspace and want to install the
 `pyssp_standard_exp` sibling checkout on top of that wheel:
@@ -528,6 +537,10 @@ not part of SSD, so a generated interface starts without defaults. Applied
 SSV values stay set values and are not promoted to interface defaults.
 
 ## 4) Use as a Python Module
+
+These calls are direct standalone generation with explicit domain inputs and
+native `Path` destinations. They use no `BuildNode`, `BuildContext`, or
+`ArtifactReceipt`.
 
 ```python
 from pathlib import Path

@@ -6,9 +6,14 @@ the source of truth.
 ## The important part
 
 `pyssp_sysml` is the last build step. It reads one SysML v2 architecture and
-packages an `.ssp` from FMUs that already exist on disk. It also exports the
-default `ssp` builder wrapping `generate_ssp_from_architecture` for the
-`pycps_build` contract; assembly itself never calls a builder.
+packages an `.ssp` from FMUs that already exist on disk. Its public generators
+are standalone: they accept explicit domain inputs and native paths without
+exposing `BuildNode`, `BuildContext`, or `ArtifactReceipt`. Direct generation
+is therefore separate from graph orchestration. The current `ssp` entry point,
+`pyssp_sysml.builder:SspBuilder`, is the existing graph-adapter exception; it
+wraps `generate_ssp_from_architecture` for the `pycps_build` contract. It is not
+a pattern for new artifact APIs. Any new `pycps_build` integration belongs in a
+separate local graph adapter, and assembly itself never calls a builder.
 
 A library that builds FMUs must respect three facts:
 
@@ -33,9 +38,10 @@ requirements may go beyond what assembly needs.
 
 Do not extend `FmuMetadata` (its schema is canonical in
 `pycps_sysml_definitions/src/pycps_sysml_definitions/core.sysml`; extra members
-are rejected). Do not add a registry here: `pycps_build` owns the builder
-contract, registry, and planner. `pyssp_sysml` exports one default builder,
-`SspBuilder` (`pyssp_sysml.builder:SspBuilder`, id `ssp`), registered in the
+are rejected). Do not add graph registry concerns to standalone artifact APIs:
+`pycps_build` owns the graph builder contract, registry, and planner. The
+current graph-adapter exception is `SspBuilder`
+(`pyssp_sysml.builder:SspBuilder`, id `ssp`), registered in the
 `pyssp.builders` entry-point group; it wraps `generate_ssp_from_architecture`
 for `SspModel` definitions (excluding the bare marker) and returns an
 `ArtifactReceipt` of kind `ssp`. It uses `BuildContext.architecture` directly,
@@ -209,9 +215,10 @@ Exported (`src/pyssp_sysml/__init__.py:13`): `build_ssd`,
 `generate_parameter_mappings`, `generate_ssp`,
 `generate_ssp_from_architecture`, `generate_analysis`, `generate_sysml_from_ssd`,
 `sync_sysml_from_ssd`; the `pyssp` CLI; artifact
-schemas through `pyssp_standard`. The default SSP builder is
+schemas through `pyssp_standard`. The current graph-adapter exception is
 `pyssp_sysml.builder:SspBuilder` (id `ssp`), loaded lazily through the
 `pyssp.builders` entry-point group rather than imported by `__init__`.
+Standalone builder classes are candidates, not part of the current public API.
 
 Gates: `pyssp validate --architecture ... --composition ...` checks the model
 and built FMU interfaces without writing; `check_fmu_interfaces(...)` reports
@@ -228,8 +235,9 @@ Not public: private helpers (`_collect_fmu_resources`, `_connector_name`),
 - Extending `FmuMetadata` or adding `pyssp_*` attributes in an implementer.
 - Importing `pyssp_sysml` internals to read a model; use `pycps_sysml.load()`.
 - A producer writing SSD/SSV/SSP XML itself instead of using `pyssp_standard`.
-- Putting a builder call inside `generate_ssp`, or assembly inside a builder.
-  `SspBuilder` wraps `generate_ssp_from_architecture`; assembly never calls it.
+- Putting a graph-adapter call inside `generate_ssp`, or graph orchestration
+  inside a standalone generator. The current `SspBuilder` graph adapter wraps
+  `generate_ssp_from_architecture`; assembly never calls it.
 - Shipping an archive built with `--allow-missing-fmus`.
 - Renaming a part to control the resource name.
 
@@ -244,8 +252,9 @@ Not public: private helpers (`_collect_fmu_resources`, `_connector_name`),
    the port names.
 5. Prove it: load the model, build the FMUs, run `generate_ssp`, assert
    `resources/<PartDefinition>.fmu` exists for every leaf and validates.
-6. Register builders through `pycps_build` (`pyssp.builders` entry points); add
-   no second discovery or plugin layer.
+6. Register `pycps_build` graph adapters and FMU-producer builders through
+   `pyssp.builders` entry points; add no second discovery or plugin layer.
+   Standalone SSP-family builders do not inherit that graph contract.
 
 ## For agents
 

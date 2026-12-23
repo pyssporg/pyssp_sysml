@@ -29,6 +29,8 @@ Records live in the cold-storage archive; extract one with `pb archive read <ID>
   A synthesized component that receives fmu_meta is marked ':> FmuModel', and the generated file declares the marker locally.
 - **AD-010** — SSP emission splits into projection and emission inside one repository · accepted · 2026-11-22 · `AD-010`
   The SSP emitters stop taking pycps objects; a projection stage produces parser-free records and an emission stage writes artifacts, while SSP stays one package until a non-SysML caller exists.
+- **AD-011** — SSP assembly uses authored FMU source paths · accepted · 2026-12-22 · `AD-011`
+  SSP assembly resolves generated and prebuilt FMUs only through authored fmu_meta.source paths; pycps_build receipts report execution and never remap assembly inputs.
 
 ### Implementation
 
